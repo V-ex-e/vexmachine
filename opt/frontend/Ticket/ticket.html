@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Business Stack - Live Priority Engine</title>
+
+    <style>
+        :root {
+            --bg-color: #f0f2f6;
+            --card-bg: #f0f2f6;
+            --text-color: #31333f;
+            --primary-color: #ff4b4b;    
+            --primary-hover: #e03e3e;
+            --border-color: #e0e0e0;
+            --critical: #d9534f;
+            --high: #f0ad4e;
+            --low: #5cb85c;
+            --info-bg: #e7f3fe;
+            --info-text: #1e4620;
+            --o-red: #ff4b4b;               /* KORREKTUR */
+            --o-red-darker: #ff3333;        /* KORREKTUR */
+            --o-orange: #ff9f43;            /* KORREKTUR */
+            --o-orange-darker: #ff7f11;     /* KORREKTUR */
+            --o-yellow: #feca57;
+            --o-yellow-darker: #ffb114;     /* KORREKTUR */
+            --o-blue: #54a0ff;              /* KORREKTUR */
+            --o-blue-darker: #2e86de;
+            --o-green: #1dd1a1;
+            --o-green-darker: #10ac84;
+        }
+        .loader {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+            opacity:30%;
+                margin-left: 260px;
+            aspect-ratio: 1;
+            border: 10px solid #0000;
+            box-sizing: border-box;
+            background: 
+                radial-gradient(farthest-side,#0054b5 198%,#0000) 0    0/200px 10px,
+                radial-gradient(farthest-side,#0054b5 198%,#0000) 200% 0/10px 200px,
+                radial-gradient(farthest-side,#0054b5 198%,#0000) 100% 100%/200px 10px,
+                linear-gradient(#000 0 0) 200%/40px 40px,
+                #000;
+            background-repeat: no-repeat;
+            filter: blur(4px) contrast(10);
+    
+            /* Wichtig: Standardmäßig KEINE Animation oder ausgeblendet */
+            display: none; /* Tipp: Falls der Loader erst beim Klick auftauchen soll */
+        }
+
+        /* NEU: Erst wenn der Loader diese Klasse bekommt, startet die Animation und er wird sichtbar */
+        .loader.is-spinning {
+            display: block; /* Macht den Loader sichtbar */
+            animation: l12 3s infinite;
+        }
+
+        @keyframes l12 {
+            100% { background-position: 100% 0, 100% 100%, 0 100%, 0 0, center; }
+        }
+
+
+
+
+        body.dark-mode {
+            --bg-color: #121620;
+            --card-bg: #1a202c;
+            --text-color: #ffffff;
+            --border-color: #2d3748;
+            --critical: #ef4444;
+            --high: #ff7a00;
+            --low: #10b981;
+            --info-bg: #1e293b;
+            --info-text: #38bdf8;
+            background-image: linear-gradient(rgba(18, 22, 32, 0.85), rgba(18, 22, 32, 0.85)), 	url("data:image/gif;base64,R0lGODlhIAAgAIABAAAAAP///yH5BAEAAAEALAAAAAAgACAAAAI0jI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC8fyTNf2jef6zvf+DwwKh8Qi8YhcMpvOJpMAADs=");
+        }
+
+
+
+        /* --- GLOBALE FILTER-KLASSEN --- */
+
+        /* Option 1: Global invertieren */
+        html.global-invert {
+                filter: invert(100%);
+        }
+
+        /* Option 2: Global Schwarz-Weiß */
+        html.global-grayscale {
+                filter: grayscale(100%);
+        }
+
+        /* Kombi-Schutz für Bilder: Wenn invertiert ist, drehen wir Medien um */
+        html.global-invert img, 
+            html.global-invert video {
+                filter: invert(100%);
+        }
+
+
+        /* --- BUTTON STYLING (Dein Wunsch-Design) --- */
+        .filter-btn-container {
+                display: flex;
+                flex-direction:row;
+                position: relative;
+                padding:10px;
+                display: flex;
+                gap: 10px; /* Abstand zwischen den beiden Buttons */
+                z-index: 9999; /* Sorgt dafür, dass die Buttons immer ganz oben liegen */
+        }
+
+        .toggle-btn {
+                background-color: #6c757d;
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                border-radius: 6px;
+                font-weight: bold;
+                cursor: pointer;
+                font-size: 0.85rem;
+                transition: background-color 0.2s;
+        }
+
+        /* Optisches Feedback, wenn ein Button aktiv ist */
+        .toggle-btn.active {
+            background-color: #2196f3; /* Blau markiert, wenn eingeschaltet */
+        }
+
+
+
+        /* Passt die Textfarben der Überschriften im Darkmode an */
+        body.dark-mode h1, 
+        body.dark-mode .sidebar h2,
+        body.dark-mode .sidebar, 
+        body.dark-mode .metric-value, 
+        body.dark-mode .ticket-list-header {
+            color: #ffffff !important;
+        }
+
+        /* Passt graue Infotexte im Darkmode an */
+        body.dark-mode h1, 
+        body.dark-mode .sidebar h2, 
+        body.dark-mode .sidebar, 
+        body.dark-mode .metric-value, 
+        body.dark-mode .ticket-list-header,
+        body.dark-mode .subheader, 
+        body.dark-mode .metric-label {
+            color: #ffffff !important;
+        }
+
+        /* Ändert den Hintergrund der Sidebar und Tickets im Darkmode */
+        body.dark-mode .sidebar, 
+        body.dark-mode .ticket-item {
+            background-color: #151a24 !important;
+            color: #ffffff;
+        }
+
+        /* Ändert Formularfelder im Darkmode */
+        body.dark-mode select {
+            background: #2d3748 !important;
+            color: #e2e8f0 !important;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            position: relative; 
+            overflow: hidden;   
+        }
+
+        /* Das Pseudo-Element steuert das Hintergrundbild isoliert mit 35% Deckkraft */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("Ressources/futuristic-3d-2560x1440-13107.jpg");
+            background-size: cover;        
+            background-position: center;    
+            background-repeat: no-repeat;
+            opacity: 0.35;                  
+            z-index: -1;                    
+            pointer-events: none;           
+        }
+
+	    /* Sidebar / Steuerungs-Zentrale - Bereinigt und fixiert */
+	    .sidebar {
+    		width: 260px;
+    		background-color: #ffffff;
+    		border-right: 1px solid var(--border-color);
+    		padding: 20px;
+    		box-sizing: border-box;
+            overflow-y: auto !important; /* Aktiviert den Scrollbalken nur hier */
+    		/* REPARIERT: Nur noch ein Höhenwert! Zwingt die Sidebar auf Bildschirmgröße */
+    		height: 100vh !important;
+    		max-height: 100vh !important;
+    		overflow-x: hidden !important;
+
+    		display: flex;
+    		flex-direction: column;
+    		gap: 20px;
+
+            background-image: url("Ressources/futuristic-3d-2560x1440-13107.jpg");
+    		background-size: cover;        
+    		background-position: center;    
+    		background-repeat: no-repeat;
+    		opacity: 0.9;                  
+    		z-index: 2;                    
+	    }
+
+        .sidebar h2 {
+            font-size: 1.2rem;
+            margin-top: 200px;
+            color: white;
+            border-bottom: 1px solid var(--bg-color);
+            padding-bottom: 10px;
+            text-shadow: 
+                -1px -1px 0 #000000,  
+                 1px -1px 0 #000000,
+                -1px  1px 0 #000000,
+                 1px  1px 0 #000000;
+        }
+
+        .sidebar-logo-container {
+            margin-left: 5px;
+            display: block;
+            width: 100%;
+        }
+
+        .sidebar-logo {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .sidebar-logo:hover {
+            opacity: 0.85;
+        }
+
+        /* Flexibler Platzhalter drückt Elemente darunter an den Boden der Sidebar */
+        .sidebar-spacer {
+            margin-top: auto;
+        }
+
+        /* Container für die fixierten Boden-Elemente */
+        .sidebar-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+
+
+        /* User-Wechsel-Button Styles */
+        .user-toggle-btn {
+            width: 100%;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            box-sizing: border-box;
+        }
+
+        .user-toggle-btn:hover {
+            background-color: #5a6268;
+        }
+
+        /* Standard Button-Styles ohne unzuverlässiges absolutes Positioning */
+        .btn {
+            width: 100%; 
+            box-sizing: border-box;
+            background-color: grey;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+        }
+
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+
+        .button-secondary {
+            background-color: #6c757d;
+        }
+
+        .button-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        .refresh-btn {
+                width: 24px;
+                height: 24px;
+                display: inline-flex; /* Changed to inline-flex to force transform support */
+                align-items: center;
+                justify-content: center;
+            
+        }
+
+	    /* This class triggers the animation when added via JavaScript */
+	    .refresh-btn.is-spinning {
+            animation: spin 2s linear infinite;
+            }
+
+            /* English keyframe name */
+            @keyframes spin {
+            100% { 
+                transform: rotate(360deg); 
+                }
+            }
+
+            /* ==========================================================================
+            DAS KIPSELTE OBJEKT (Hierüber kannst du den Chart überall platzieren)
+            ========================================================================== */
+        .orbit-component {
+            position: relative; 
+            width: 120px;       /* Gesamtbreite inklusive der äußeren Zahlen */
+            height: 120px;     /* Gesamthöhe inklusive der äußeren Zahlen */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-left:50px;
+        }
+
+        /* Der eigentliche Kreis - Jetzt mit fettem 3D-Effekt */
+        .gravity-spot {
+            position: relative;
+            width: 120px; 
+            height: 120px; 
+            border-radius: 50%;
+            
+            /* Voller Pie-Chart */
+            background: conic-gradient(
+                var(--o-red) 0% 50%,
+                var(--o-orange) 50% 75%,
+                var(--o-yellow) 75% 90%,
+                var(--o-blue) 90% 95%,
+                var(--o-green) 95% 100%
+            );
+
+            /* --- DIE 3D & SCHATTEN LOGIK --- */
+            /* 1. Ein glänzender Rand nach innen (Kante) und ein fetter, gestufter Raum-Schatten nach unten */
+            box-shadow: 
+                inset 0 4px 6px rgba(255, 255, 255, 0.2),  /* Heller Schein obere Kante */
+                inset 0 -4px 6px rgba(0, 0, 0, 0.4),       /* Dunkler Schatten untere Innenkante */
+                0 1px 0 #111,                              /* Harte 3D-Stufe 1 */
+                0 3px 0 #151515,                           /* Harte 3D-Stufe 2 */
+                0 5px 0 #1a1a1a,                           /* Harte 3D-Stufe 3 */
+                0 7px 0 #202020,                           /* Harte 3D-Stufe 4 */
+                0 9px 0 #252525,                           /* Harte 3D-Stufe 5 (Dicke des Kuchenbocks) */
+                0 15px 20px rgba(0, 0, 0, 0.65),           /* Der eigentliche, weiche Raumschatten ganz unten */
+                0 25px 40px rgba(0, 0, 0, 0.4);            /* Extrem breiter, diffuser Umgebungsschatten */
+
+            /* 2. Optional: Leichtes Kippen im Raum für noch mehr Tiefe */
+            transform: perspective(600px) rotateX(15deg);
+            transform-style: preserve-3d;
+        }
+
+        /* Unsichtbarer Layer für die Positionierung der Satelliten */
+        .orbit-3 {
+ 		
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Satelliten-Labels */
+        .satellite {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 40px;
+            height: 30px;
+            margin-top: -15px;  /* Zentrierungs-Korrektur */
+            margin-left: -20px; /* Zentrierungs-Korrektur */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 13px;
+            font-weight: bold; 
+        }
+
+        /* Platzierung außerhalb des Kreises (Radius: 125px schiebt es perfekt über den Rand) */
+        .angle-90  { transform: rotate(90deg)  translate(72px) rotate(-90deg); }
+        .angle-225 { transform: rotate(225deg) translate(72px) rotate(-225deg); }
+        .angle-295 { transform: rotate(295deg) translate(72px) rotate(-295deg); }
+        .angle-333 { transform: rotate(333deg) translate(72px) rotate(-333deg); }
+        .angle-350 { transform: rotate(350deg) translate(72px) rotate(-350deg); }
+
+        /* Farbanpassungen für deine Klassen */
+        .satellite.red { color: var(--o-red-darker); }
+        .satellite.orange { color: var(--o-orange-darker); }
+        .satellite.yellow { color: var(--o-yellow-darker); }
+        .satellite.blue { color: var(--o-blue-darker); }
+        .satellite.green { color: var(--o-green-darker); }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            /* Textfarbe hier auf dunkles Grau geändert, damit sie im Lightmode lesbar ist */
+            color: #333333; 
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+
+
+
+        /* Container, der das Menü oben rechts im Chatfenster hält */
+        .chat-header-menu {
+            position: relative;
+            width: 200px;
+            
+            z-index: 99999 !important;
+        }
+
+        /* Der Button */
+        .custom-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .dropdown-trigger {
+            width: 100%;
+            padding: 10px 14px;
+            background: #000c2a !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #ffffff !important;
+            font-family: system-ui, sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .dropdown-trigger:hover {
+            background: #00164a !important;
+        }
+
+        /* Die schwebende Link-Liste */
+        .dropdown-menu {
+            position: absolute !important;
+            top: calc(100% + 5px) !important;
+            right: 0 !important; /* Richtet sich rechtsbündig aus */
+            width: 100% !important;
+            
+            background: #ffffff !important;
+            border: 1px solid #000c2a !important;
+            border-radius: 8px;
+            padding: 6px !important;
+            margin: 0 !important;
+            list-style: none !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+            
+            /* Standardmäßig unsichtbar */
+            display: none;
+        }
+
+        /* Aktiv-Zustand */
+        .custom-dropdown.active .dropdown-menu {
+            display: block !important;
+        }
+
+        /* Links innerhalb des Menüs */
+        .dropdown-menu a {
+            display: block !important;
+            padding: 8px 12px !important;
+            color: #000c2a !important;
+            text-decoration: none !important;
+            font-family: system-ui, sans-serif;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .dropdown-menu a:hover {
+            background-color: #000c2a !important;
+            color: #ffffff !important;
+        }
+
+
+        /* Hauptinhalt */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            
+            overflow-y: auto;
+            width: calc(100% - 300px);
+            box-sizing: border-box;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            color: #111;
+        }
+
+        .subheader {
+            color: #555;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+
+        /* Metriken Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        e {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #111;
+        }
+
+        .metric-delta {
+            font-size: 0.85rem;
+            color: #2e7d32;
+            margin-top: 5px;
+        }
+
+        /* Ticket Liste */
+        .ticket-container {
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            padding: 20px;
+        }
+
+        
+        .ticket-list-header { 
+            font-size: 1.3rem; 
+            border-bottom: 1px solid var(--border-color); 
+            color: rgb(255, 0, 0); 
+        }
+
+        .ticket-item {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+
+
+            background: #fafafa;
+
+        }
+
+        .ticket-header {
+            display: flex;
+                justify-content: space-between;
+            align-items: center;
+                margin-bottom: 10px;
+                font-size: 1.05rem;
+            margin-top:10px;
+        
+                /* Textfarbe standardmäßig Weiß */
+                color: #ef4444 !important;
+        
+
+                /* Hellgrauer Hintergrund mit Polsterung und abgerundeten Ecken */
+                /* Auf ein mittleres Grau abgedunkelter Hintergrund */
+                background-color: #cbd5e1;
+                padding: 6px 10px;
+                border-radius: 6px;
+        }
+
+        .ticket-header2 {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 10px;
+                font-size: 1.05rem;
+        
+                /* Textfarbe standardmäßig Weiß */
+                color: #ff7a00 !important;
+
+                /* Hellgrauer Hintergrund mit Polsterung und abgerundeten Ecken */
+                background-color: #cbd5e1;
+                padding: 6px 10px;
+                border-radius: 6px;
+        }
+
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .badge-critical { background-color: var(--critical); }
+        .badge-high { background-color: var(--high); }
+        .badge-low { background-color: var(--low); }
+
+        .ticket-body {
+            display: flex;
+            gap: 20px;
+        }
+
+        .ticket-meta {
+            flex: 1;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .ticket-ai {
+            flex: 2;
+            background-color: #e8f4fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+	    margin-bottom:10px;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.9rem;
+            color: #0d47a1;
+        }
+
+        .progress-indicator segmented {
+    		background-color: #e8f4fd;
+    		border-left: 4px solid #2196f3;
+    		padding: 10px;
+    		border-radius: 0 4px 4px 0;
+    		font-size: 0.9rem;
+    		color: #0d47a1;
+
+
+        }
+
+        .progress-indicator-bar {
+            margin-top:10px;
+                background-color: #2196f3; /* Nutzt das Blau deines linken Rands */
+                height: 8px;               /* Gibt dem Balken eine Dicke */
+                border-radius: 4px;        /* Rundet die Ecken des Balkens ab */
+                display: block;            /* Macht das Span-Element blockfähig */
+        }
+
+        .progress-indicator-percentage { 
+            font-size: 0.9rem;
+        }
+
+
+        /* Toast Benachrichtigung */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #323232;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 1000;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<div class="loader"></div>
+<body class="dark-mode">
+
+    <!-- 🕹️ Steuerungs-Zentrale (Sidebar) -->
+    <div class="sidebar">
+		<!-- Das Bild muss im selben Ordner wie die HTML-Datei liegen -->
+		<div class="sidebar-logo-container">
+   		 <a href="https://gbs-tempest.de/" target="_blank">
+        	<img src="Ressources/GBS%20Tempest.png" alt="GBS Tempest Logo" class="sidebar-logo">
+   	</a>
+	</div>
+        <div>
+            <button class="btn" onclick="Einstellungen()">Einstellungen ⚙️</button>
+        </div>
+        <div>
+        <button class="btn" onclick="window.location.href='/'">💬 Zum KI-Chat</button>
+        </div>
+        <div>
+            <button class="user-toggle-btn" onclick="wechselNutzer()">👤 Nutzer wechseln</button>
+        </div>
+
+<script>
+// KORREKTUR: Keine harte IP mehr! Erkennt automatisch die Domain (chat oder ticket)
+const Protocol = window.location.protocol === 'https:' ? 'https://' : 'http://';
+const WS_Protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+const SERVER_URL = Protocol + window.location.host; 
+const WS_URL = WS_Protocol + window.location.host;
+// Session Management identisch zur index.html
+let currentUsername = localStorage.getItem('username') || 'matz';
+
+document.addEventListener("DOMContentLoaded", () => { 
+    document.getElementById('userSubheader').textContent = `5U - AI - Server / Aktueller Nutzer: ${currentUsername} (Admin)`; 
+    loadActiveTickets(); 
+}); 
+
+// NUTZER WECHSELN FUNCTION AUS DEINER INDEX.HTML
+window.wechselNutzer = function() {
+    const neuerNutzer = prompt("Bitte Benutzernamen eingeben:", currentUsername);
+    if (neuerNutzer && neuerNutzer.trim() !== "") {
+        localStorage.setItem('username', neuerNutzer.trim());
+        currentUsername = neuerNutzer.trim();
+        document.getElementById('userSubheader').textContent = `5U - AI - Server / Aktueller Nutzer: ${currentUsername} (Admin)`;
+        loadActiveTickets();       // 1. Liste neu laden
+        connectTicketWebSocket();  // 2. WebSocket-Stream für den neuen Nutzer registrieren!
+    }
+};
+</script>
+
+<!-- NAVIGATION BAR-->
+<div class="chat-header-menu">
+  <div class="custom-dropdown">
+    <button class="dropdown-trigger" id="dropdownBtn">
+      <span>Schnellstart Links</span>
+      <span class="arrow">▼</span>
+    </button>
+    <ul class="dropdown-menu">
+      <li><a href="file://///SVR02/Durchreiche/999_Administration/0000_GBS_User_(Diepholz)/SO/XTicket.html" target="_blank">XTicket</a></li>
+      <li><a href="http://ticket:81/redmine/login?" target="_blank">Redmine</a></li>
+      <li><a href="https://owa.gbs-tempest.de/owa/auth/logon.aspx?" target="_blank">Outlook</a></li>
+      <li><a href="https://login.docuware.com/identity/Account/Login?ReturnUrl=%2Fidentity%2F" target="_blank">Docuware</a></li>
+      <li><a href="intranet-dummy.html" target="_blank">Intranet</a></li>
+    </ul>
+  </div>
+</div>
+
+
+<script>
+const dropdown = document.querySelector('.custom-dropdown');
+const trigger = document.getElementById('dropdownBtn');
+
+// Öffnen / Schließen bei Klick auf den Button
+trigger.addEventListener('click', function(e) {
+  e.stopPropagation();
+  dropdown.classList.toggle('active');
+});
+
+// Schließt das Menü automatisch, wenn man irgendwo anders hinklickt
+document.addEventListener('click', function(e) {
+  if (!dropdown.contains(e.target)) {
+    dropdown.classList.remove('active');
+  }
+});
+</script>
+        <div>
+            <button class="refresh-btn"> <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!Font Awesome Free v7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M129.9 292.5C143.2 199.5 223.3 128 320 128C373 128 421 149.5 455.8 184.2C456 184.4 456.2 184.6 456.4 184.8L464 192L416.1 192C398.4 192 384.1 206.3 384.1 224C384.1 241.7 398.4 256 416.1 256L544.1 256C561.8 256 576.1 241.7 576.1 224L576.1 96C576.1 78.3 561.8 64 544.1 64C526.4 64 512.1 78.3 512.1 96L512.1 149.4L500.8 138.7C454.5 92.6 390.5 64 320 64C191 64 84.3 159.4 66.6 283.5C64.1 301 76.2 317.2 93.7 319.7C111.2 322.2 127.4 310 129.9 292.6zM573.4 356.5C575.9 339 563.7 322.8 546.3 320.3C528.9 317.8 512.6 330 510.1 347.4C496.8 440.4 416.7 511.9 320 511.9C267 511.9 219 490.4 184.2 455.7C184 455.5 183.8 455.3 183.6 455.1L176 447.9L223.9 447.9C241.6 447.9 255.9 433.6 255.9 415.9C255.9 398.2 241.6 383.9 223.9 383.9L96 384C87.5 384 79.3 387.4 73.3 393.5C67.3 399.6 63.9 407.7 64 416.3L65 543.3C65.1 561 79.6 575.2 97.3 575C115 574.8 129.2 560.4 129 542.7L128.6 491.2L139.3 501.3C185.6 547.4 249.5 576 320 576C449 576 555.7 480.6 573.4 356.5z"/></svg>
+    <g transform="matrix(1,0,0,1,25,25)">
+        <path stroke-linecap="butt" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M-12.99899959564209,12.095999717712402 C-13,12.064000129699707 -13,12.031999588012695 -13,12 C-13,12 -13,-12 -13,-12 C-13,-16.417999267578125 -9.418000221252441,-20 -5,-20 C-5,-20 5,-20 5,-20 C5.2170000076293945,-20 5.431000232696533,-19.990999221801758 5.644000053405762,-19.974000930786133"></path>
+    </g>
+    <g transform="matrix(1,0,0,1,25,25)">
+        <path stroke-linecap="butt" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M12.99899959564209,-12.095999717712402 C13,-12.064000129699707 13,-12.031999588012695 13,-12 C13,-12 13,12 13,12 C13,16.417999267578125 9.418000221252441,20 5,20 C5,20 5,20 5,20 C5,20 -5,20 -5,20 C-5.2170000076293945,20 -5.431000232696533,19.990999221801758 -5.644000053405762,19.974000930786133"></path>
+    </g>
+    <g transform="matrix(1,0,0,1,12,34.5)">
+        <path stroke-linecap="round" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M7,-3.5 C7,-3.5 0,3.5 0,3.5"></path>
+        <path stroke-linecap="round" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M0,3.5 C0,3.5 -7,-3.5 -7,-3.5"></path>
+    </g>
+    <g transform="matrix(-1,0,0,-1,50,50)">
+        <g transform="matrix(1,0,0,1,12,34.5)">
+            <path stroke-linecap="round" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M7,-3.5 C7,-3.5 0,3.5 0,3.5"></path>
+            <path stroke-linecap="round" stroke-linejoin="miter" fill="none" stroke-miterlimit="10" stroke="currentColor" stroke-width="4" d="M0,3.5 C0,3.5 -7,-3.5 -7,-3.5"></path>
+        </g>
+    </g>
+</svg>
+</button>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const refreshBtn = document.querySelector('.refresh-btn');
+    const loader = document.querySelector('.loader'); // Findet dein Loader-Div
+
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            // 1. Refresh-Button drehen
+            refreshBtn.classList.add('is-spinning');
+            
+            // 2. Blob-Loader Animation starten
+            if (loader) {
+                loader.classList.add('is-spinning');
+            }
+            
+            // 3. Nach 1 Sekunde neu laden
+            setTimeout(() => {
+                location.reload();
+            }, 1000); 
+        });
+    }
+});
+</script>
+
+<!-- Das in sich geschlossene, frei positionierbare Objekt -->
+<div class="orbit-component">
+    <div class="gravity-spot">
+        <div class="orbit-3">
+            <div class="satellite angle-90 red">50</div>
+            <div class="satellite angle-225 orange">25</div>
+            <div class="satellite angle-295 yellow">15</div>
+            <div class="satellite angle-333 blue">5</div>
+            <div class="satellite angle-350 green">5</div>
+        </div>
+    </div>
+</div>
+
+        </div>
+	<div class="sidebar-spacer">
+	</div>
+	<div class="sidebar-footer">
+        <div>
+
+            <h2>📄 Dokumenten-Generator</h2>
+            <label for="ticket-select" style="font-size: 0.85rem; color: #ffffff; display:block; margin-bottom:5px;">Wähle Ticket für PDF:</label>
+            <select id="ticket-select">
+                <option value="1043" id="opt-1043" style="display: none;">#1043 - API-Fehlermeldung Upload</option>
+                <option value="1040" selected="selected">Projektplanung PPTX</option>
+                <option value="1042">Produktinformationsblatt</option>
+                <option value="1042">Angebot</option>
+                <option value="1041">Kunden-DB</option>
+
+            </select>
+            <!-- Button bleibt optisch identisch, löst aber den direkten Download aus -->
+            <button class="button-secondary" onclick="const a = document.createElement('a'); a.href = 'Ressources/export.pdf'; a.download = 'export.pdf'; a.click();">Übersicht generieren 📥</button>
+        </div>
+	</div>
+
+    </div>
+
+    <!-- 📊 Hauptfenster -->
+    <div class="main-content">
+        <h1>Prozessmanagement / GBS - Tempest AI 📊</h1>
+            <div class="filter-btn-container">
+    <button class="toggle-btn" id="btn-invert" onclick="toggleInvert()">Farben umkehren</button>
+    <button class="toggle-btn" id="btn-grayscale" onclick="toggleGrayscale()">Schwarz-Weiß</button>
+<!-- Der Button schaltet den Darkmode live via Inline-JS um -->
+	<button class="toggle-btn" id="btn-dark_mode"  onclick="document.body.classList.toggle('dark-mode')">
+		    🌓 Theme wechseln
+	</button>
+    </div>
+        <div class="subheader">(LLaMA3 70b Quantized) Prozessoptimierungsoftware / (5U - AI - Server) / Aktueller Nutzer: Matz Potthoff (Admin)</div>
+	
+
+
+
+
+<script>
+function toggleInvert() {
+    // Schaltet die Klasse global am HTML-Tag um
+    document.documentElement.classList.toggle('global-invert');
+    
+    // Färbt den Button blau, wenn aktiv
+    document.getElementById('btn-invert').classList.toggle('active');
+}
+
+function toggleGrayscale() {
+    // Schaltet die Klasse global am HTML-Tag um
+    document.documentElement.classList.toggle('global-grayscale');
+    
+    // Färbt den Button blau, wenn aktiv
+    document.getElementById('btn-grayscale').classList.toggle('active');
+}
+</script>
+
+
+
+
+
+        <!-- Status-Metriken -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">Aktive AI-Nutzer (RAG)</div>
+                <div class="metric-value">7 / 10</div>
+                <div class="metric-delta">↑ Volllast Tag</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Nvidia RTX 5000 Blackwell</div>
+                <div class="metric-value">39.3 / 48 GB</div>
+                <div class="metric-delta">Puffer vorhanden</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">AMD Threadripper 9960X</div>
+                <div class="metric-value" id="cpu-val">42 %</div>
+                <div class="metric-delta">PDF Generation aktiv</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Gepasste Tickets (Nacht)</div>
+                <div class="metric-value">50.000 / 50.000</div>
+                <div class="metric-delta">LoRA-Sync / OK</div>
+            </div>
+        </div>
+
+        <!-- Live Tickets -->
+
+<div class="ticket-container" id="ticketListContainer">   
+    <div class="ticket-list-header">Ticket - Prio 📋 (Echtzeit-Update via WebSockets)</div>
+    <!-- Hier injiziert das JavaScript die dynamischen Ticket-Karten -->
+    <div id="ticket-list"></div>
+</div>
+
+<!-- 2. DAS JAVASCRIPT GANZ UNTEN PLATZIEREN -->
+<script>
+// // TICKETS AUS QDRANT RE-IMPORTIEREN UND STRUKTURIERT EINTRAGEN
+async function loadActiveTickets() {
+    // ÄNDERUNG: Wir greifen jetzt direkt auf die innere ID "ticket-list" zu!
+    const container = document.getElementById('ticket-list');
+    container.innerHTML = "";
+    
+    try {
+        const res = await fetch(`${API_BASE_URL}/v1/tickets`);
+        const tickets = await response.json();
+        
+        if (tickets.length === 0) {
+            container.innerHTML = "<div style='color:var(--text-muted); text-align:center; padding: 20px;'>Keine aktiven Tickets für diesen Nutzer gefunden.</div>";
+            return;
+        }
+
+        tickets.forEach(ticket => {
+            const ki = ticket.ki_analysis || {
+                geraete_pro_stunde: "Nicht berechnet",
+                lieferdatum: "Unbekannt",
+                aktuelle_lage: "Ungeprüft",
+                fortschritt_prozent: 0,
+                ki_beschreibung: "Klicke auf Analysieren, um vLLM zu starten."
+            };
+
+            const card = document.createElement('div');
+            card.className = "ticket-card";
+            card.setAttribute('data-ticket-id', ticket.id); // WICHTIG: Damit die WebSocket-Aktualisierung die Karte findet!
+            card.innerHTML = `
+                <div class="ticket-header">
+                    <h3 class="ticket-title">${ticket.title}</h3>
+                    <span class="priority-badge priority-${ticket.priority || 'low'}">${ticket.priority || 'Normal'}</span>
+                </div>
+                <p style="color: var(--text-muted); margin: 10px 0;">${ticket.description}</p>
+                
+                <!-- STRUKTURIERTE KI-DATEN-LISTE -->
+                <div class="ki-grid">
+                    <div class="ki-metric">
+                        <span class="ki-label">Durchsatz / Auslastung</span>
+                        <span class="ki-value">📊 ${ki.geraete_pro_stunde}</span>
+                    </div>
+                    <div class="ki-metric">
+                        <span class="ki-label">Lieferdatum / Deadline</span>
+                        <span class="ki-value">📅 ${ki.lieferdatum}</span>
+                    </div>
+                    <div class="ki-metric">
+                        <span class="ki-label">Aktuelle Lage</span>
+                        <span class="ki-value">🔍 ${ki.aktuelle_lage}</span>
+                    </div>
+                    <div class="ki-metric">
+                        <span class="ki-label">Fortschritt (Berechnet/Geschätzt)</span>
+                        <span class="ki-value">${ki.fortschritt_prozent}%</span>
+                        <div class="progress-container">
+                            <div class="progress-bar" style="width: ${ki.fortschritt_prozent}%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="font-size:0.9rem; color:var(--info-text); font-style: italic; background: rgba(56,189,248,0.1); padding: 10px; border-radius:6px; margin-top: 10px;">
+                    <strong>KI-Analyse:</strong> ${ki.ki_beschreibung}
+                </div>
+
+                <div style="text-align: right; margin-top: 10px;">
+                    <button class="btn" style="width:auto; padding: 6px 15px; font-size:0.8rem; background-color:#2563eb;" 
+                        onclick="triggerAiAnalyse('${ticket.id}')">🔄 Mit vLLM neu bewerten</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    } catch (error) {
+        container.innerHTML = "<div style='color:var(--critical); text-align:center; padding: 20px;'>Fehler beim Verbindungsaufbau zum Server-Rack.</div>";
+    }
+}
+
+
+
+// EINZELNES TICKET PER KI BEWERTEN / SCHÄTZEN LASSEN
+async function triggerAiAnalyse(ticketId) {
+    const loader = document.getElementById('globalLoader'); // Falls dein Loader die Klasse .loader hat, stelle sicher, dass die ID übereinstimmt
+    if (loader) loader.classList.add('is-spinning');
+    
+    try {
+        // KORREKTUR: Klammern hinzugefügt und ticketId dynamisch als URL-Parameter übergeben
+        const response = await fetch(`${API_BASE_URL}/v1/tickets/${ticketId}/analyse`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+                // Falls du Authentifizierung nutzt, hier den Token einfügen:
+                // 'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+            }
+        });
+        
+        if (response.ok) {
+            await loadActiveTickets(); // Benutzeroberfläche neu zeichnen
+        } else {
+            alert("KI-Inferenz auf dem Rack fehlgeschlagen.");
+        }
+    } catch (e) {
+        console.error("Fehler bei KI-Analyse:", e);
+        alert("Netzwerkfehler zum Backend.");
+    } finally {
+        if (loader) loader.classList.remove('is-spinning');
+    }
+}
+
+
+
+// Globale WebSocket-Variable deklarieren
+let ticketSocket = null;
+
+// Initialisierung erweitern
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById('userSubheader').textContent = `5U - AI - Server / Aktueller Nutzer: ${currentUsername} (Admin)`;
+    loadActiveTickets();
+    connectTicketWebSocket(); // Startet die Live-Verbindung
+});
+
+// WEBSOCKET-VERBINDUNG AUFBAUEN
+function connectTicketWebSocket() {
+    // Falls bereits eine Verbindung besteht, diese sauber schließen (wichtig bei Nutzerwechsel!)
+    if (ticketSocket) {
+        ticketSocket.close();
+    }
+
+    // Verbindung über die deklarierte SERVER_IP aufbauen
+    ticketSocket = new WebSocket(`${WS_BASE_URL}/ws/tickets?user=${currentUsername}`);
+
+    // Live-Event-Verarbeitung
+    ticketSocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.event === "ticket_updated") {
+            const updatedTicket = data.ticket;
+            updateSingleTicketDOM(updatedTicket); // Einzelne Karte flüssig im UI austauschen
+        }
+    };
+
+    // Automatischer Reconnect, falls das Docker-Netzwerk kurz zuckt
+    ticketSocket.onclose = () => {
+        setTimeout(() => {
+            connectTicketWebSocket();
+        }, 3000); 
+    };
+}
+
+// EINZELNES TICKET IM DOM ERSETZEN (Verhindert das Flackern der gesamten Seite)
+function updateSingleTicketDOM(ticket) {
+    // Suchen nach einer bestehenden Karte über ein Daten-Attribut (fügen wir unten in loadActiveTickets ein)
+    const existingCard = document.querySelector(`[data-ticket-id="${ticket.id}"]`);
+    if (!existingCard) return;
+
+    const ki = ticket.ki_analysis || {};
+
+    // Nur das Innere der spezifischen Karte neu rendern
+    existingCard.innerHTML = `
+        <div class="ticket-header">
+            <h3 class="ticket-title">${ticket.title}</h3>
+            <span class="priority-badge priority-${ticket.priority || 'low'}">${ticket.priority || 'Normal'}</span>
+        </div>
+        <p style="color: var(--text-muted); margin: 10px 0;">${ticket.description}</p>
+        
+        <div class="ki-grid">
+            <div class="ki-metric">
+                <span class="ki-label">Durchsatz / Auslastung</span>
+                <span class="ki-value">📊 ${ki.geraete_pro_stunde}</span>
+            </div>
+            <div class="ki-metric">
+                <span class="ki-label">Lieferdatum / Deadline</span>
+                <span class="ki-value">📅 ${ki.lieferdatum}</span>
+            </div>
+            <div class="ki-metric">
+                <span class="ki-label">Aktuelle Lage</span>
+                <span class="ki-value">🔍 ${ki.aktuelle_lage}</span>
+            </div>
+            <div class="ki-metric">
+                <span class="ki-label">Fortschritt (Berechnet/Geschätzt)</span>
+                <span class="ki-value">${ki.fortschritt_prozent}%</span>
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: ${ki.fortschritt_prozent}%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="font-size:0.9rem; color:var(--info-text); font-style: italic; background: rgba(56,189,248,0.1); padding: 10px; border-radius:6px; margin-top: 10px;">
+            <strong>KI-Analyse:</strong> ${ki.ki_beschreibung}
+        </div>
+
+        <div style="text-align: right; margin-top: 10px;">
+            <button class="btn" style="width:auto; padding: 6px 15px; font-size:0.8rem; background-color:#2563eb;" 
+                onclick="triggerAiAnalyse('${ticket.id}')">🔄 Mit vLLM neu bewerten</button>
+        </div>
+    `;
+    
+    // Kurzer visueller Hinweis für den Nutzer, dass sich Daten geändert haben
+    existingCard.style.border = "1px solid var(--info-text)";
+    setTimeout(() => { existingCard.style.border = "1px solid var(--border)"; }, 2000);
+}
+</script>
+</body>
+
+</html>

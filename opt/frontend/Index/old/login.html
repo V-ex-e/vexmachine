@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>GBS Tempest - Login</title>
+    <style>
+        body { background-color: #1e1e2e; color: #ffffff; font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: #252538; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); width: 300px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #444; border-radius: 4px; background: #1a1a26; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #5865f2; border: none; color: white; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #4752c4; }
+        .error { color: #ff6b6b; font-size: 0.9rem; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="login-box">
+    <h2>GBS Tempest Login</h2>
+    <form id="loginForm">
+        <input type="text" id="username" placeholder="Nutzername" required>
+        <input type="password" id="password" placeholder="Passwort" required>
+        <button type="submit">Anmelden</button>
+    </form>
+    <div id="errorMessage" class="error">Falscher Nutzername oder Passwort.</div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const usernameInput = document.getElementById('username').value;
+    const passwordInput = document.getElementById('password').value;
+    const errorMessage = document.getElementById('error-message'); // Element für Fehlermeldungen
+
+    try {
+        const response = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: usernameInput, password: passwordInput })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            
+            // Token und Nutzerdaten lokal im Browser für Folgeseiten sichern
+            localStorage.setItem('access_token', data.access_token);
+            localStorage.setItem('username', data.username);
+            localStorage.setItem('role', data.role);
+            
+            // Automatische Weiterleitung basierend auf den Backend-Rechten
+            window.location.href = data.redirect_to;
+        } else {
+            const errorData = await response.json();
+            errorMessage.textContent = errorData.detail || 'Login fehlgeschlagen.';
+            errorMessage.style.display = 'block';
+        }
+    } catch (err) {
+        console.error("Netzwerkfehler:", err);
+        errorMessage.textContent = 'Server aktuell nicht erreichbar.';
+        errorMessage.style.display = 'block';
+    }
+});
+
+</script>
+</body>
+</html>

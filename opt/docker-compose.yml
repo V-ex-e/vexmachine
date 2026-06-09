@@ -1,0 +1,84 @@
+version: '3.8'
+
+networks:
+  gbs_network:
+    driver: bridge
+
+services:
+  nginx: 
+    image: nginx:alpine 
+    container_name: gbs-nginx-proxy 
+    ports: 
+      - "80:80" 
+      - "443:443" 
+    volumes: 
+      - ./Frontend:/usr/share/nginx/html:ro 
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro 
+      - ./certs:/etc/ssl/certs:ro 
+    networks: 
+      - gbs_network 
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 30 # Gibt vLLM bis zu 5 Minuten Zeit zum Laden des Modells
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    container_name: gbs-backend-api
+    ports:
+      - "8080:8000"
+    environment:
+      - QDRANT_HOST=gbs-qdrant
+      - QDRANT_PORT=6333
+      - VLLM_API_URL=http://gbs-vllm-server:8000/v1
+    # MODIFIZIERT: Wartet, bis vLLM den Healthcheck besteht
+    depends_on:
+      vllm:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    networks:
+      - gbs_network
+
+
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: gbs-vllm-server
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # OPTIMIERT FÜR 40 NUTZER UND BLACKWELL (Quantized Vision)
+    command: >
+      --model Qwen/Qwen2-VL-7B-Instruct-AWQ
+      --trust-remote-code
+      --max-model-len 4096
+      --max-num-seqs 1
+      --gpu-memory-utilization 0.90
+      --max-num-batched-tokens 4096
+      --port 8000
+    networks:
+      - gbs_network
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: gbs-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - ./qdrant_data:/qdrant/storage # JETZT PERSISTENT! Daten bleiben nach Neustart erhalten
+    networks:
+      - gbs_network
+    restart: unless-stopped

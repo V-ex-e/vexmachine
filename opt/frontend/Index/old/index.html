@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Business Stack - Core</title>
+    <style>
+        /* --- DESIGN SYSTEM (Modern & Clean) --- */
+        :root {
+            --bg-main: #111827;
+            --bg-sidebar: #0b0f19;
+            --bg-chat-box: #1f2937;
+            --bg-input: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --accent: #ff4b4b;
+            --accent-hover: #e03e3e;
+            --border: #374151;
+            --bubble-user: #2563eb;
+            --bubble-ai: #1f2937;
+            --bg-color: #f0f2f6;
+            --card-bg: #f0f2f6;
+            --text-color: #ffffff;
+            --primary-color: #ff4b4b;
+            --primary-hover: #e03e3e;
+            --border-color: #e0e0e0;
+            --info-bg: #e7f3fe;
+            --info-text: #1e4620;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body.dark-mode {
+            --bg-color: #121620;
+            --card-bg: #1a202c;
+            --text-color: #ffffff;
+            --border-color: #2d3748;
+            --critical: #ef4444;
+            --high: #ff7a00;
+            --low: #10b981;
+            --info-bg: #1e293b;
+            --info-text: #38bdf8;
+            background-image: linear-gradient(rgba(18, 22, 32, 0.85), rgba(18, 22, 32, 0.85)), 	url("data:image/gif;base64,R0lGODlhIAAgAIABAAAAAP///yH5BAEAAAEALAAAAAAgACAAAAI0jI+py+0Po5y02ouz3rz7D4biSJbmiabqyrbuC8fyTNf2jef6zvf+DwwKh8Qi8YhcMpvOJpMAADs=");
+        }
+
+	.loader {
+    		position: fixed;
+    		top: 0;
+    		margin-left: 260px;
+    		width: 100vw;
+    		height: 100vh;
+		opacity:30%;
+		z-index:3;
+  		aspect-ratio: 1;
+  		border: 10px solid #0000;
+  		box-sizing: border-box;
+  		background: 
+    		radial-gradient(farthest-side,#0054b5 198%,#0000) 0    0/200px 10px,
+    		radial-gradient(farthest-side,#0054b5 198%,#0000) 200% 0/10px 200px,
+    		radial-gradient(farthest-side,#0054b5 198%,#0000) 100% 100%/200px 10px,
+    		linear-gradient(#000 0 0) 200%/40px 40px,
+    		#000;
+  		background-repeat: no-repeat;
+  		filter: blur(4px) contrast(10);
+  
+  		/* Wichtig: Standardmäßig KEINE Animation oder ausgeblendet */
+  		display: none; /* Tipp: Falls der Loader erst beim Klick auftauchen soll */
+	}
+
+	/* NEU: Erst wenn der Loader diese Klasse bekommt, startet die Animation und er wird sichtbar */
+	.loader.is-spinning {
+  		display: block; /* Macht den Loader sichtbar */
+  		animation: l12 3s infinite;
+	}
+
+	@keyframes l12 {
+  		100% { background-position: 100% 0, 100% 100%, 0 100%, 0 0, center; }
+	}
+
+
+	/* --- GLOBALE FILTER-KLASSEN --- */
+
+	/* Option 1: Global invertieren */
+	html.global-invert {
+    		filter: invert(100%);
+	}
+
+	/* Option 2: Global Schwarz-Weiß */
+	html.global-grayscale {
+    		filter: grayscale(100%);
+	}
+
+
+	/* --- BUTTON STYLING (Dein Wunsch-Design) --- */
+	.filter-btn-container {
+    		position:absolute;
+    		top: 70px;
+    		right: 30px;
+    		display: flex;
+    		gap: 10px; /* Abstand zwischen den beiden Buttons */
+    		z-index: 9999; /* Sorgt dafür, dass die Buttons immer ganz oben liegen */
+	}
+
+	.toggle-btn {
+    		background-color: #6c757d;
+    		color: white;
+    		border: none;
+    		padding: 8px 16px;
+    		border-radius: 6px;
+    		font-weight: bold;
+    		cursor: pointer;
+    		font-size: 0.85rem;
+    		transition: background-color 0.2s;
+		
+	}
+
+	/* Optisches Feedback, wenn ein Button aktiv ist */
+	.toggle-btn.active {
+    		background-color: #aaaaaa; /* Blau markiert, wenn eingeschaltet */
+    		border-radius:10%;
+	}
+
+        /* Passt die Textfarben der Überschriften im Darkmode an */
+        body.dark-mode h1, 
+        body.dark-mode .sidebar h2,
+        body.dark-mode .sidebar, 
+        body.dark-mode .metric-value, 
+        body.dark-mode .ticket-list-header {
+            color: #ffffff !important;
+        }
+
+        /* Passt graue Infotexte im Darkmode an */
+        body.dark-mode h1, 
+        body.dark-mode .sidebar h2, 
+        body.dark-mode .sidebar, 
+        body.dark-mode .metric-value, 
+        body.dark-mode .ticket-list-header,
+        body.dark-mode .subheader, 
+        body.dark-mode .metric-label {
+            color: #ffffff !important;
+        }
+
+        /* Ändert den Hintergrund der Sidebar und Tickets im Darkmode */
+        body.dark-mode .sidebar, 
+        body.dark-mode .ticket-item {
+            background-color: #151a24 !important;
+            color: #ffffff;
+        }
+
+        /* Ändert Formularfelder im Darkmode */
+        body.dark-mode select {
+            background: #2d3748 !important;
+            color: #e2e8f0 !important;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            position: relative; 
+            overflow: hidden;   
+        }
+
+        /* Das Pseudo-Element steuert das Hintergrundbild isoliert mit 35% Deckkraft */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("file:///C:/Users/gbsmp/Desktop/KI%20Aufsetzung/Ressources/futuristic-3d-2560x1440-13107.jpg");
+            background-size: cover;        
+            background-position: center;    
+            background-repeat: no-repeat;
+            opacity: 0.35;                  
+            z-index: -1;                    
+            pointer-events: none;           
+        }
+
+        /* --- SIDEBAR AREA --- */
+
+
+
+	/* Sidebar / Steuerungs-Zentrale - Bereinigt und fixiert */
+	.sidebar {
+    		width: 260px;
+    		background-color: #ffffff;
+    		border-right: 1px solid var(--border-color);
+    		padding: 20px;
+    		box-sizing: border-box;
+    
+    		/* REPARIERT: Nur noch ein Höhenwert! Zwingt die Sidebar auf Bildschirmgröße */
+    		height: 100vh !important;
+    		max-height: 100vh !important;
+    		overflow: hidden !important;
+
+    		display: flex;
+    		flex-direction: column;
+    		gap: 20px;
+
+    		background-image: url("file:///C:/Users/gbsmp/Desktop/KI%20Aufsetzung/Ressources/futuristic-3d-2560x1440-13107.jpg");
+    		background-size: cover;        
+    		background-position: center;    
+    		background-repeat: no-repeat;
+    		opacity: 0.9;                  
+    		z-index: 2;                    
+	}
+
+	/* REPARIERT: Der 200px-Vorschlaghammer wurde entfernt */
+	.sidebar h2 {
+    		font-size: 1.2rem;
+    		margin-top: 10px; /* Reduziert von 200px auf 10px, damit Platz für die History bleibt! */
+    		color: white;
+    		border-bottom: 1px solid var(--bg-color);
+    		padding-bottom: 10px;
+    		text-shadow: 
+        		-1px -1px 0 #000000,  
+         		1px -1px 0 #000000,
+        		-1px  1px 0 #000000,
+         		1px  1px 0 #000000;
+	}
+
+	.sidebar-logo-container {
+    		margin-top: 10px;
+    		margin-bottom: 25px;
+    		margin-left: 5px;
+    		display: block;
+    		width: 100%;
+	}
+
+	.sidebar-logo {
+    		max-width: 100%;
+    		height: auto;
+    		display: block;
+    		cursor: pointer;
+    		transition: opacity 0.2s ease;
+	}
+
+	.sidebar-logo:hover {
+    		opacity: 0.85;
+	}
+
+	/* Chat-History Liste - REPARIERT */
+	.chat-history {
+    		display: flex !important; /* Geändert von block auf flex für korrektes Layout */
+    		flex-direction: column;
+    		flex-grow: 1 !important; /* Füllt den verbleibenden Platz dynamisch aus */
+    		background-color: rgba(230, 230, 230, 0.8) !important;
+
+    		/* Berechnet den Platz exakt (100vh minus Logo, H2 und Footer-Dropdown) */
+    		height: calc(100vh - 380px) !important; 
+    		max-height: calc(100vh - 380px) !important; 
+    		overflow-y: auto !important; /* Aktiviert den Scrollbalken nur hier */
+    		border-radius:5%;
+    		list-style: none;
+    		box-sizing: border-box;
+    		padding: 0;
+    		margin: 0;
+	}
+
+	/* Zusammengeführte und korrigierte History-Item Klasse */
+	.history-item {
+    		padding: 10px 12px;
+    		border-radius: 8px;
+    		cursor: pointer;
+    		font-size: 0.875rem;
+    		color: var(--text-muted);
+    		display: flex;
+    		justify-content: space-between;
+    		align-items: center;
+    		transition: all 0.2s ease;
+    		margin-bottom: 4px;
+    		position: relative;
+    		flex-shrink: 0; /* Verhindert, dass die Einträge vertikal gequetscht werden */
+	}
+
+	.history-item:hover, .history-item.active {
+    		background-color: rgba(255, 255, 255, 0.20);
+    		color: blue;
+	}
+
+	/* Text-Inhalt im Item */
+	.history-text {
+
+    		white-space: nowrap;
+    		overflow: hidden;
+    		text-overflow: ellipsis;
+    		flex-grow: 1;
+    		padding-right: 8px;
+	}
+
+	/* Mülleimer-Button */
+	.delete-chat-btn {
+    		background: transparent;
+    		border: none;
+    		cursor: pointer;
+    		display: flex;
+    		align-items: center;
+    		justify-content: center;
+    		padding: 4px;
+    		border-radius: 4px;
+    		color: var(--text-muted);
+    		opacity: 0.3;
+    		transition: all 0.2s ease;
+	}
+
+	.history-item:hover .delete-chat-btn {
+    		opacity: 1;
+	}
+
+	.delete-chat-btn:hover {
+    		background-color: rgba(255, 75, 75, 0.2);
+    		color: var(--accent);
+	}
+
+	.delete-chat-btn svg {
+    		width: 14px;
+    		height: 14px;
+    		fill: currentColor;
+	}
+
+	/* Zwingt das Dropdown, exakt in der Sidebar zu bleiben */
+	.sidebar-footer select {
+    		width: 100%;             
+   		max-width: 100%;         
+    		box-sizing: border-box;  
+    		white-space: nowrap;
+    		overflow: hidden;
+    		text-overflow: ellipsis; 
+	}
+
+
+
+	/* Optionaler Bonus: Damit die Boxen in der Sidebar generell sauber atmen */
+	.sidebar-footer {
+    		padding: 15px;           /* Innerer Abstand, damit nichts am Rand klebt */
+    		box-sizing: border-box;
+	}
+
+	/* Macht deinen Button ebenfalls responsiv, falls er auch ausbricht */
+	.sidebar-footer .button-secondary {
+    		width: 100%;
+   		margin-top: 10px;
+    		box-sizing: border-box;
+	}
+
+
+
+
+
+        /* Standard Button-Styles ohne unzuverlässiges absolutes Positioning */
+        .btn {
+            width: 100%; 
+            box-sizing: border-box;
+            background-color: grey;
+            color: white;
+            border: none;
+            padding: 12px;
+
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+        }
+
+
+        .btn:hover {
+            background-color: red;
+        }
+
+
+        /* User-Wechsel-Button Styles */
+        .user-toggle-btn {
+            width: 100%;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+	    margin-bottom: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            box-sizing: border-box;
+        }
+
+        .user-toggle-btn:hover {
+            background-color: #5a6268;
+        }
+
+        .button-secondary {
+            background-color: #6c757d;
+        }
+
+        .button-secondary:hover {
+            background-color: #5a6268;
+        }
+
+	.refresh-btn {
+    		width: 24px;
+    		height: 24px;
+    		display: inline-flex;
+    		/* Absolute Positionierung erzwingen */
+
+    		right: 20px; /* Gleicher Abstand wie das Padding der Sidebar */
+    		top: 20px;   /* Setzt ihn ganz nach oben rechts – Wert anpassen falls nötig */
+
+	}
+
+
+
+	/* This class triggers the animation when added via JavaScript */
+	.refresh-btn.is-spinning {
+   		 animation: spin 2s linear infinite;
+	}
+
+		/* English keyframe name */
+		@keyframes spin {
+    	100% { 
+        	transform: rotate(360deg); 
+    		}
+	}
+
+
+
+/* Container, der das Menü oben rechts im Chatfenster hält */
+.chat-header-menu {
+    position: relative;
+    width: 200px;
+    z-index: 99999 !important;
+}
+
+/* Der Button */
+.custom-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.dropdown-trigger {
+    width: 100%;
+    padding: 10px 14px;
+    background: #000c2a !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: #ffffff !important;
+    font-family: system-ui, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.dropdown-trigger:hover {
+    background: #00164a !important;
+}
+
+/* Die schwebende Link-Liste */
+.dropdown-menu {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    right: 0 !important; /* Richtet sich rechtsbündig aus */
+    width: 100% !important;
+    
+    background: #ffffff !important;
+    border: 1px solid #000c2a !important;
+    border-radius: 8px;
+    padding: 6px !important;
+    margin: 0 !important;
+    list-style: none !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+    
+    /* Standardmäßig unsichtbar */
+    display: none;
+}
+
+/* Aktiv-Zustand */
+.custom-dropdown.active .dropdown-menu {
+    display: block !important;
+}
+
+/* Links innerhalb des Menüs */
+.dropdown-menu a {
+    display: block !important;
+    padding: 8px 12px !important;
+    color: #000c2a !important;
+    text-decoration: none !important;
+    font-family: system-ui, sans-serif;
+    font-size: 0.85rem;
+    border-radius: 6px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dropdown-menu a:hover {
+    background-color: #000c2a !important;
+    color: #ffffff !important;
+}
+
+
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+		
+            position: relative;
+            z-index: 2;                    /* Über dem Hintergrundbild */
+        }
+
+.main-header {
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    font-size: 12px; /* Wichtig: "px" fehlte bei dir */
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    background-color: rgba(17, 24, 39, 0.8);
+    backdrop-filter: blur(8px);
+
+    /* DIESE ZWEI ZEILEN LÖSEN DAS PROBLEM: */
+    position: relative;
+    z-index: 10; /* Höher als .chat-stream */
+}
+
+
+
+        /* --- CENTERED CHAT STREAM --- */
+        .chat-stream {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            height: calc(100vh - 160px);   /* Garantiert feste Höhe für Scrollbar */
+        }
+
+        .message-wrapper {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .message-wrapper.user {
+            align-items: flex-end;
+        }
+
+        .message-wrapper.ai {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            word-break: break-word;
+            white-space: pre-wrap;          /* Erhält Zeilenumbrüche */
+        }
+
+        .user .message-bubble {
+            background-color: var(--bubble-user);
+            color: #ffffff;
+            border-bottom-right-radius: 2px;
+
+        }
+
+        .ai .message-bubble {
+            background-color: var(--bubble-ai);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+            border: 1px solid var(--border);
+        }
+
+        /* --- FIXED BOTTOM INPUT SYSTEM --- */
+        .bottom-container {
+            padding: 0 30px 30px 30px;
+            background: linear-gradient(transparent, var(--bg-main) 20%);
+        }
+
+        .input-box-wrapper {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            padding: 12px 14px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .chat-textarea {
+            flex-grow: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            line-height: 1.5;
+            outline: none;
+            resize: none;
+            height: 24px;
+            max-height: 140px;
+            padding-right: 10px;
+            overflow-y: auto;
+        }
+
+        .chat-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .action-btn {
+            background-color: var(--accent);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, transform 0.1s ease;
+            flex-shrink: 0;
+        }
+
+        .action-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: #ffffff;
+        }
+    </style>
+</head>
+<body class="dark-mode">
+
+<script> // Nach erfolgreichem Fetch am Login-Endpunkt:
+const result = await response.json();
+localStorage.setItem('username', result.username); // Speichert "matz"
+window.location.href = '/chat-interface';
+</script>
+
+
+<!--Loader---->
+
+<div class="loader"></div>
+
+
+    <!-- 🕹️ Steuerungs-Zentrale (Sidebar) -->
+    <div class="sidebar">
+		<!-- Das Bild muss im selben Ordner wie die HTML-Datei liegen -->
+		<div class="sidebar-logo-container">
+   		 <a href="https://gbs-tempest.de/" target="_blank">
+        	<img src="Ressources/GBS%20Tempest.png" alt="GBS Tempest Logo" class="sidebar-logo">
+   	 </a>
+	</div>
+
+        <div>
+            <button class="btn" onclick="Einstellungen()">Einstellungen ⚙️</button>
+        </div>
+        <div>
+            <button class="user-toggle-btn" onclick="wechselNutzer()">👤 Nutzer wechseln</button>
+        </div>
+
+
+
+        <ul class="chat-history" id="historyList">
+            <li class="history-item active">
+                <span class="history-text">Aktueller Chat</span>
+                <button class="delete-chat-btn" title="Chat löschen" onclick="deleteChat(event, 'Aktueller Chat')">
+                    <svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/></svg>
+                </button>
+
+            </li>
+
+            <li class="history-item">
+                <span class="history-text">Finanzanalyse 2026</span>
+                <button class="delete-chat-btn" title="Chat löschen" onclick="deleteChat(event, 'Finanzanalyse 2026')">
+                    <svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/></svg>
+                </button>
+            </li>
+            <li class="history-item">
+                <span class="history-text">Marketing-Kampagne</span>
+                <button class="delete-chat-btn" title="Chat löschen" onclick="deleteChat(event, 'Marketing-Kampagne')">
+                    <svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/></svg>
+                </button>
+            </li>
+        </ul>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const refreshBtn = document.querySelector('.refresh-btn');
+    const loader = document.querySelector('.loader'); // Findet dein Loader-Div
+
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            // 1. Refresh-Button drehen
+            refreshBtn.classList.add('is-spinning');
+            
+            // 2. Blob-Loader Animation starten
+            if (loader) {
+                loader.classList.add('is-spinning');
+            }
+            
+            // 3. Nach 1 Sekunde neu laden
+            setTimeout(() => {
+                location.reload();
+            }, 1000); 
+        });
+    }
+});
+</script>
+
+
+
+        
+	<div class="sidebar-spacer">
+	 
+	</div>
+<div class="sidebar-footer">
+    <div>
+        <h2>Aktuelles KI - Modell (Text)</h2>
+        <label for="model-select" style="font-size: 0.85rem; color: #ffffff; display:block; margin-bottom:5px; margin-right:20px;">Wähle KI - Modell:</label>
+        <!-- ID geändert auf model-select für klarere Logik -->
+        <select id="model-select" style="width: 100%; padding: 5px; margin-bottom: 10px; border-radius: 4px;">
+            <option value="text_only">Nur Textverarbeitung (Qwen 23b)</option>
+            <option value="vision_only">Nur Bilderkennung (Qwen 11b)</option>
+            <option value="both" selected="selected">Bild & Dokumenten Agent (GBS-AI)</option>
+        </select>
+        <!-- Der Button speichert nun die Auswahl und signalisiert dem Nutzer den Wechsel -->
+        <button class="button-secondary" onclick="updateActiveModel()">Modell anwenden 🔄</button>
+	</div>
+
+    </div>
+</div>
+
+
+    <!-- MAIN INTERFACE -->
+    <main class="main-content">
+        <header class="main-header">
+
+<!-- NAVIGATION BAR-->
+<div class="chat-header-menu">
+  <div class="custom-dropdown">
+    <button class="dropdown-trigger" id="dropdownBtn">
+      <span>Schnellstart Links</span>
+      <span class="arrow">▼</span>
+    </button>
+    <ul class="dropdown-menu">
+      <li><a href="file://///SVR02/Durchreiche/999_Administration/0000_GBS_User_(Diepholz)/SO/XTicket.html" target="_blank">XTicket</a></li>
+      <li><a href="http://ticket:81/redmine/login?" target="_blank">Redmine</a></li>
+      <li><a href="https://owa.gbs-tempest.de/owa/auth/logon.aspx?" target="_blank">Outlook</a></li>
+      <li><a href="https://login.docuware.com/identity/Account/Login?ReturnUrl=%2Fidentity%2F" target="_blank">Docuware</a></li>
+      <li><a href="intranet-dummy.html" target="_blank">Intranet</a></li>
+    </ul>
+  </div>
+</div>
+
+
+<script>
+const dropdown = document.querySelector('.custom-dropdown');
+const trigger = document.getElementById('dropdownBtn');
+
+// Öffnen / Schließen bei Klick auf den Button
+trigger.addEventListener('click', function(e) {
+  e.stopPropagation();
+  dropdown.classList.toggle('active');
+});
+
+// Schließt das Menü automatisch, wenn man irgendwo anders hinklickt
+document.addEventListener('click', function(e) {
+  if (!dropdown.contains(e.target)) {
+    dropdown.classList.remove('active');
+  }
+});
+</script>
+
+
+<h2 class="header-title" id="chatTitle">Aktueller Chat</h2>
+<div class="subheader">(LLaMA3 70b Quantized) Prozessoptimierungsoftware / (5U - AI - Server) / Aktueller Nutzer: Matz Potthoff (Admin)</div>
+
+
+        <!-- BOTTOM INPUT FIELD -->
+        <div class="bottom-container" style="position: relative; z-index: 2;">
+            <div class="input-box-wrapper">
+                <textarea 
+                    class="chat-textarea" 
+                    id="messageInput" 
+                    placeholder="Sende eine Nachricht..."
+                    rows="1"
+                ></textarea>
+                <button class="action-btn" id="submitBtn" title="Nachricht senden" onclick="executeSendMessage(event)">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- MAIN INTERFACE CHAT Part-->
+<script>
+const chatStream = document.getElementById('chatStream');
+const messageInput = document.getElementById('messageInput');
+const submitBtn = document.getElementById('submitBtn');
+const historyList = document.getElementById('historyList');
+
+// Dynamische Zuordnung über Benutzer-Session
+const SERVER_IP = "192.168.178.94:8000";
+const currentUsername = localStorage.getItem('username') || 'matz';
+let currentChatKey = 'Aktueller Chat'; // Hält den aktiven Chat-Namen
+
+// Automatischer Scroll-Mechanismus
+const scrollObserver = new MutationObserver(() => {
+    chatStream.scrollTop = chatStream.scrollHeight;
+});
+scrollObserver.observe(chatStream, { childList: true, subtree: true });
+
+// --- NEUEN CHAT ERSTELLEN ---
+window.createNewChat = function() {
+    const chatName = prompt("Bitte Namen für den neuen Chat eingeben:", "Neuer Chat");
+    if (!chatName || chatName.trim() === "") return;
+    
+    currentChatKey = chatName.trim();
+    
+    // Visuell in die Seitenleiste (historyList) einbauen
+    const li = document.createElement('div');
+    li.className = 'history-item active';
+    li.innerHTML = `<span class="history-text">${currentChatKey}</span>
+                    <button class="delete-chat-btn" onclick="deleteChat(event, '${currentChatKey}')">✕</button>`;
+    
+    // Vorherige aktive Elemente deaktivieren
+    document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+    if(historyList) historyList.appendChild(li);
+    
+    document.getElementById('chatTitle').textContent = currentChatKey;
+    loadChatHistory(); // Lädt leeren Verlauf mit Willkommensnachricht
+};
+
+// --- CHAT UMBENNEN ---
+window.renameCurrentChat = async function() {
+    const newName = prompt(`"${currentChatKey}" umbenennen in:`, currentChatKey);
+    if (!newName || newName.trim() === "" || newName === currentChatKey) return;
+    
+    try {
+        await fetch(`http://${SERVER_IP}/api/v1/chats/rename`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: currentUsername,
+                old_chat_key: currentChatKey,
+                new_chat_key: newName.trim()
+            })
+        });
+        
+        // UI aktualisieren
+        const activeTextEl = document.querySelector('.history-item.active .history-text');
+        if (activeTextEl) activeTextEl.textContent = newName.trim();
+        currentChatKey = newName.trim();
+        document.getElementById('chatTitle').textContent = currentChatKey;
+    } catch (e) {
+        alert("Fehler beim Umbenennen.");
+    }
+};
+
+// --- CHAT AUS QDRANT RE-IMPORTIEREN (PRO NUTZER) ---
+async function loadChatHistory() {
+    chatStream.innerHTML = ''; 
+    
+    try {
+        const response = await fetch(`http://${SERVER_IP}/api/v1/chats/${currentUsername}/${encodeURIComponent(currentChatKey)}`);
+        const messages = await response.json();
+        
+        if (messages.length > 0) {
+            messages.forEach(msg => {
+                if (msg.sender === 'user') {
+                    renderUserMessageWithOptionalImage(msg.text, msg.image_base64); // Bilder re-importieren
+                } else {
+                    renderMessageDOM(msg.text, "ai");
+                }
+            });
+        } else {
+            renderMessageDOM("Willkommen zurück. Wie kann ich Sie heute unterstützen?", "ai");
+        }
+    } catch (error) {
+        renderMessageDOM("Fehler beim Laden des Verlaufs aus der Datenbank.", "ai");
+    }
+}
+
+// --- CHAT AUS QDRANT LÖSCHEN ---
+window.deleteChat = async function(event, chatName) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    if (!confirm(`Möchten Sie "${chatName}" wirklich aus Qdrant löschen?`)) return;
+    
+    try {
+        await fetch(`http://${SERVER_IP}/api/v1/chats/${currentUsername}/${encodeURIComponent(chatName)}`, {
+            method: 'DELETE'
+        });
+        
+        // Element aus Seitenleiste entfernen
+        const items = document.querySelectorAll('.history-item');
+        items.forEach(item => {
+            if(item.querySelector('.history-text').textContent === chatName) item.remove();
+        });
+        
+        if (currentChatKey === chatName) {
+            currentChatKey = 'Aktueller Chat';
+            document.getElementById('chatTitle').textContent = currentChatKey;
+            loadChatHistory();
+        }
+    } catch (e) {
+        alert("Löschen fehlgeschlagen.");
+    }
+};
+
+// --- INTERFACES LIVE EXECUTE SEND (MIT BILDANBINDUNG) ---
+window.executeSendMessage = async function(event) {
+    if (event) event.preventDefault();
+    const rawInput = messageInput.value;
+    if (!rawInput && !pendingGbsImageBase64) return;
+    const sanitizedText = rawInput ? rawInput.trim() : "";
+    
+    renderUserMessageWithOptionallmage(sanitizedText, pendingGbsImageBase64);
+    messageInput.value = "";
+    messageInput.style.height = '24px';
+    renderMessageDOM("GBS-Tempest AI analysiert...", "ai temporary-loading");
+    
+    try {
+        const response = await fetch('/api/v1/chat-inference', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: currentUsername,
+                chat_key: currentChatKey,
+                prompt: sanitizedText || "Analysiere dieses Bild detailgetreu.",
+                mode: selectedAiMode,
+                image_base64: pendingGbsImageBase64
+            })
+        });
+        
+        if (!response.ok) throw new Error("Inferenz fehlgeschlagen");
+        const data = await response.json();
+        const loadingBubble = chatStream.querySelector('.temporary-loading');
+        if (loadingBubble) loadingBubble.remove();
+        
+        renderMessageDOM(data.output, 'ai');
+        window.clearGbsImagePreview();
+    } catch (error) {
+        const loadingBubble = chatStream.querySelector('.temporary-loading');
+        if (loadingBubble) loadingBubble.remove();
+        renderMessageDOM("Verbindung zum KI-Server-Rack unterbrochen.", "ai");
+    }
+};
+
+// DOM Hilfsfunktionen (Unverändert übernommen)
+function renderMessageDOM(content, senderType) {
+    const wrapper = document.createElement('div');
+    wrapper.className = `message-wrapper ${senderType}`;
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.textContent = content;
+    wrapper.appendChild(bubble);
+    chatStream.appendChild(wrapper);
+}
+
+// NEU: Diese Hilfsfunktion baut das Bild direkt visuell in die Sprechblase ein
+function renderUserMessageWithOptionallmage(text, imageBase64) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message-wrapper user';
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.style.display = 'flex';
+    bubble.style.flexDirection = 'column';
+    bubble.style.gap = '8px';
+    if (imageBase64) {
+        const img = document.createElement('img');
+        img.src = imageBase64;
+        img.style.maxWidth = '250px';
+        img.style.maxHeight = '200px';
+        img.style.borderRadius = '6px';
+        bubble.appendChild(img);
+    }
+    if (text) {
+        const textNode = document.createElement('span');
+        textNode.textContent = text;
+        bubble.appendChild(textNode);
+    }
+    wrapper.appendChild(bubble);
+    chatStream.appendChild(wrapper);
+}
+
+if (historyList) {
+    historyList.addEventListener('click', (event) => {
+        if (event.target.closest('.delete-chat-btn')) return;
+        const selectedItem = event.target.closest('.history-item');
+        if (!selectedItem) return;
+        document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+        selectedItem.classList.add('active');
+        const textEl = selectedItem.querySelector('.history-text');
+        if (textEl) {
+            currentChatKey = textEl.textContent;
+            document.getElementById('chatTitle').textContent = currentChatKey;
+            loadChatHistory();
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadChatHistory();
+});
+</script>
+
+</body>
+
+</html>
